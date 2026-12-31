@@ -25,22 +25,13 @@ export default function AppHeader({
         <a
           className="brand"
           href="#/learn"
-          aria-label={t("B CH\\P · FET · SGU — Trang chủ", "B CH\\P · FET · SGU — Home")}
+          aria-label={t("ThinkSilicone — Trang chủ", "ThinkSilicone — Home")}
         >
-          <img
-            src="/fet-logo.png"
-            alt="FET, Khoa Kỹ thuật và Công nghệ, Đại học Sài Gòn"
-            width="36"
-            height="36"
+          <span
+            className="inline-block h-3 w-3 rounded-full bg-[#E2231A] border border-[var(--tp-border)] shrink-0"
+            aria-hidden="true"
           />
-          <img
-            className="brand-wordmark"
-            src="/bchip-brand.svg"
-            alt="B CH\P"
-            width="36"
-            height="44"
-          />
-          <span className="sidebar-caption">FET · SGU</span>
+          <span className="font-black tracking-[-0.03em]">ThinkSilicone</span>
         </a>
 
         <nav
@@ -97,7 +88,7 @@ export default function AppHeader({
 
       <div className="topbar">
         <div className="breadcrumb">
-          <span>B CH\P</span>
+          <span>ThinkSilicone</span>
           <ChevronRight size={13} aria-hidden="true" />
           <span>{breadcrumbLabel}</span>
         </div>

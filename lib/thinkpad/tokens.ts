@@ -1,0 +1,57 @@
+export const DESIGN_TOKENS = {
+  colors: {
+    dark: {
+      background: "#161616",
+      surface: "#222222",
+      surfaceHover: "#2B2B2B",
+      textPrimary: "#E6E2DA",
+      textSecondary: "#AAA7A0",
+      border: "#E6E2DA",
+      accent: "#E2231A",
+      onAccent: "#FFFFFF",
+      shadowColor: "#E6E2DA",
+    },
+    light: {
+      background: "#EAE6DD",
+      surface: "#F7F5F0",
+      surfaceHover: "#FFFFFF",
+      textPrimary: "#161616",
+      textSecondary: "#4E4C47",
+      border: "#161616",
+      accent: "#E2231A",
+      onAccent: "#FFFFFF",
+      shadowColor: "#161616",
+    },
+  },
+  typography: {
+    displayFont: "Inter",
+    displayWeights: [800, 900],
+    displayTracking: "-0.03em",
+    monoFont: "JetBrains Mono",
+    monoWeights: [400, 500, 700],
+    monoTracking: "0.08em",
+    subsets: ["latin", "vietnamese"] as const,
+  },
+  spacing: {
+    sidebarWidthPx: 288,
+    sectionGapPx: 32,
+    cardPaddingPx: 16,
+    buttonPadding: "10px 18px",
+  },
+  radii: {
+    keycapPx: 4,
+    cardButtonPx: 6,
+    redBlockPx: 8,
+  },
+  borders: {
+    standardPx: 2,
+    redBlockPx: 3,
+  },
+  shadows: {
+    keycap: "2px 2px 0",
+    card: "4px 4px 0",
+    cardHover: "5px 5px 0",
+    activePress: "1px 1px 0",
+    redBlock: "6px 6px 0",
+  },
+} as const;

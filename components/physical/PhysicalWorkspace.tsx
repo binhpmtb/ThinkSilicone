@@ -95,12 +95,13 @@ export default function PhysicalWorkspace({
         <a
           href="#/physical"
           className="pd-subnav-progress"
-          aria-label={t("Tiến độ Physical Design", "Physical Design progress")}
+          title={t("Tiến độ Physical Design", "Physical Design progress")}
         >
           <span>
             {t("Tiến độ", "Progress")}: {doneCount}/{TOTAL_PHYSICAL_ITEMS}
           </span>
           <progress
+            aria-label={t("Tiến độ Physical Design", "Physical Design progress")}
             max={TOTAL_PHYSICAL_ITEMS}
             value={Math.min(doneCount, TOTAL_PHYSICAL_ITEMS)}
           />

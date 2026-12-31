@@ -9,8 +9,8 @@ export default function CreditsView({ lang }: { lang: Lang }) {
       <h1>{t("Nguồn & giấy phép", "Credits & licenses")}</h1>
       <p>
         {t(
-          "B CH\\P được phát hành theo GPL-2.0-or-later. Nội dung bài học và bài tập được biên soạn riêng cho ứng dụng.",
-          "B CH\\P is distributed under GPL-2.0-or-later. Lessons and exercises are originally authored for this application.",
+          "ThinkSilicone được phát hành theo GPL-2.0-or-later. Nội dung bài học và bài tập được biên soạn riêng cho ứng dụng.",
+          "ThinkSilicone is distributed under GPL-2.0-or-later. Lessons and exercises are originally authored for this application.",
         )}
       </p>
       <ul>

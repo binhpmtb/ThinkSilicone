@@ -1,7 +1,16 @@
 "use client";
-import { useEffect, useState, type MouseEvent } from "react";
-import TimingDiagram from "./TimingDiagram";
+
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import {
+  SHOWCASE_ITEMS,
+  filterShowcaseItems,
+  type KindFilter,
+  type ShowcaseCardItem,
+} from "@/lib/thinkpad/catalog";
 import type { Lang } from "@/lib/navigation";
+import ActionDropZone, { type DropZoneState } from "./thinkpad/ActionDropZone";
+import CatalogGrid from "./thinkpad/CatalogGrid";
+import HeroSection from "./thinkpad/HeroSection";
 
 type Text = { vi: string; en: string };
 type Module = { id: string; title: Text };
@@ -19,6 +28,16 @@ export default function LearnHero({
   done,
   exerciseCount,
   onOpenLesson,
+  searchQuery,
+  onResetFilters,
+  heroImageUrl,
+  heroImageName,
+  onTriggerUpload,
+  onClearPhoto,
+  dropState,
+  dropMessage,
+  onChangeDemoState,
+  onSelectFile,
 }: {
   lang: Lang;
   modules: Module[];
@@ -27,11 +46,23 @@ export default function LearnHero({
   done: number[];
   exerciseCount: number;
   onOpenLesson: (index: number) => void;
+  searchQuery: string;
+  onResetFilters: () => void;
+  heroImageUrl: string | null;
+  heroImageName: string | null;
+  onTriggerUpload: () => void;
+  onClearPhoto: () => void;
+  dropState: DropZoneState;
+  dropMessage: string;
+  onChangeDemoState: (next: DropZoneState) => void;
+  onSelectFile: (file: File) => void;
 }) {
   const t = (vi: string, en: string) => (lang === "vi" ? vi : en);
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() => ({
     [currentModule]: true,
   }));
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [selectedCard, setSelectedCard] = useState<ShowcaseCardItem>(SHOWCASE_ITEMS[0]);
 
   useEffect(() => {
     setOpenModules((prev) =>
@@ -39,65 +70,101 @@ export default function LearnHero({
     );
   }, [currentModule]);
 
+  const filteredItems = useMemo(
+    () =>
+      filterShowcaseItems(SHOWCASE_ITEMS, {
+        kind: kindFilter,
+        query: searchQuery,
+      }),
+    [kindFilter, searchQuery],
+  );
+
+  const defaultDropDescription = t(
+    "Kéo thả tệp Verilog (.sv / .v) để mở ngay trong Playground, hoặc nạp ảnh thiết bị vào khung Hero 16:10.",
+    "Drop a Verilog (.sv / .v) file to open it in Playground, or load a device photo into the 16:10 Hero frame.",
+  );
+
   return (
     <>
-      <section className="hero editorial-section">
-        <div className="editorial-label hero-label">
-          <span className="section-index">§1</span>
-          <div className="eyebrow">
-            {t("PHÒNG THỰC HÀNH SỐ", "DIGITAL DESIGN LAB")}
-          </div>
+      <div className="hero grid grid-cols-1 gap-8 pb-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:items-start">
+        {/* Main Column */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <HeroSection
+            lang={lang}
+            firstLessonId={lessons[0]?.id || "binary"}
+            moduleCount={modules.length}
+            lessonCount={lessons.length}
+            exerciseCount={exerciseCount}
+            heroImageUrl={heroImageUrl}
+            heroImageName={heroImageName}
+            onOpenFirstLesson={() => onOpenLesson(0)}
+            onTriggerPhotoUpload={onTriggerUpload}
+            onClearPhoto={onClearPhoto}
+          />
+
+          <ActionDropZone
+            lang={lang}
+            state={dropState}
+            statusMessage={dropMessage || defaultDropDescription}
+            onChangeDemoState={onChangeDemoState}
+            onSelectFile={onSelectFile}
+            onTriggerFilePicker={onTriggerUpload}
+          />
         </div>
-        <div className="hero-copy">
-          <h1>
-            {t(
-              "Học thiết kế vi mạch bằng cách chạy mạch thật.",
-              "Learn digital design by running circuits.",
-            )}
-          </h1>
-          <div className="hero-actions">
-            <a
-              className="primary-button"
-              href={`#/learn/${lessons[0]?.id || "binary"}`}
-              onClick={(e) => {
-                if (isUnmodifiedLeftClick(e)) {
-                  e.preventDefault();
-                  onOpenLesson(0);
-                }
-              }}
-            >
-              {t("Vào bài 1", "Start lesson 1")}
-            </a>
-            <a className="secondary-button" href="#/lab">
-              {t("Mở Playground", "Open Playground")}
-            </a>
-            <a className="secondary-button" href="#/physical">
-              Physical Design
-            </a>
-          </div>
-          <TimingDiagram />
-          <div className="hero-details">
-            <p>
-              {t(
-                `Viết Verilog, mô phỏng và tổng hợp ngay trong trình duyệt. ${lessons.length} bài học, ${exerciseCount} bài thực hành.`,
-                `Write Verilog, simulate and synthesize in your browser. ${lessons.length} lessons, ${exerciseCount} exercises.`,
-              )}
-            </p>
-            <div className="hero-meta">
-              <span>
-                {modules.length} {t("module", "modules")}
-              </span>
-              <span>
-                {lessons.length} {t("bài học", "lessons")}
-              </span>
-              <span>
-                {exerciseCount} {t("bài thực hành", "exercises")}
+
+        {/* Right Column: 2-Column Showcase Grid + Inspector */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <CatalogGrid
+            lang={lang}
+            items={filteredItems}
+            kindFilter={kindFilter}
+            onChangeKindFilter={setKindFilter}
+            selectedId={selectedCard.id}
+            onSelectCard={setSelectedCard}
+            onResetFilters={() => {
+              setKindFilter("all");
+              onResetFilters();
+            }}
+            isLoading={dropState === "loading"}
+          />
+
+          <aside
+            aria-label={t("Chi tiết mục đang chọn", "Selected topic details")}
+            className="neo-card p-5"
+          >
+            <div className="flex items-start justify-between gap-3 border-b-2 border-[var(--tp-border)] pb-3">
+              <div>
+                <span className="font-mono-label text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--tp-text-muted)]">
+                  {t("CHI TIẾT NỘI DUNG", "MODULE HIGHLIGHTS")}
+                </span>
+                <h3 className="mt-1 text-lg font-black uppercase tracking-[-0.02em] text-[var(--tp-text)]">
+                  {selectedCard.title[lang]}
+                </h3>
+              </div>
+              <span className="font-mono-label rounded-[4px] border-2 border-[var(--tp-border)] bg-[var(--tp-bg)] px-2 py-1 text-[11px] font-bold uppercase text-[var(--tp-text)]">
+                {selectedCard.tag[lang]}
               </span>
             </div>
-          </div>
-        </div>
-      </section>
 
+            <ul className="mt-4 flex flex-col gap-2.5 list-none p-0 m-0">
+              {selectedCard.details[lang].map((line) => (
+                <li
+                  key={line}
+                  className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--tp-text)]"
+                >
+                  <span
+                    className="mt-2 inline-block h-2 w-2 rounded-full bg-[#E2231A] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+      </div>
+
+      {/* Preserved Curriculum Section */}
       <section className="editorial-section curriculum-section">
         <div className="editorial-label">
           <span className="section-index">§2</span>

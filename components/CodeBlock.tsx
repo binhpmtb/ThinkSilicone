@@ -27,7 +27,9 @@ export default function CodeBlock({
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre {...props}>{children}</pre>
+      <pre tabIndex={0} {...props}>
+        {children}
+      </pre>
     </div>
   );
 }

@@ -47,7 +47,7 @@ export default function ExamplesView({
                 {t("Nguồn", "Source")} ↗
               </a>
             ) : (
-              <small>{t("Ví dụ gốc B CH\\P", "Original B CH\\P example")}</small>
+              <small>{t("Ví dụ gốc ThinkSilicone", "Original ThinkSilicone example")}</small>
             )}
             <a
               className="primary-button"

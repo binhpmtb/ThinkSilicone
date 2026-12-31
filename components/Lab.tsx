@@ -12,9 +12,11 @@ import Markdown from "react-markdown";
 import TimingDiagram from "./TimingDiagram";
 import CodeBlock from "./CodeBlock";
 import LessonAnswer from "./LessonAnswer";
-import AppHeader from "./AppHeader";
 import AppFooter from "./AppFooter";
 import LearnHero from "./LearnHero";
+import ThinkPadWorkspace from "./thinkpad/ThinkPadWorkspace";
+import type { DropZoneState } from "./thinkpad/ActionDropZone";
+import { validateVlsiInputFile } from "@/lib/thinkpad/catalog";
 import ExamplesView, { type Example } from "./ExamplesView";
 import ResourcesView from "./ResourcesView";
 import CreditsView from "./CreditsView";
@@ -114,13 +116,21 @@ const examples = exampleData as Example[];
 const initial = examples[0];
 
 export default function Lab() {
-  const dark = true;
+  const [darkMode, setDarkMode] = useState(true);
   const [route, setRoute] = useState<AppRoute>({ view: "learn" });
   const [done, setDone] = useState<number[]>([]);
   const [mobilePractice, setMobilePractice] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [heroImageUrl, setHeroImageUrl] = useState<string | null>(null);
+  const [heroImageName, setHeroImageName] = useState<string | null>(null);
+  const [dropState, setDropState] = useState<DropZoneState>("idle");
+  const [dropMessage, setDropMessage] = useState("");
   const [lang, setLang] = useState<Lang>("vi");
   const [editorVisible, setEditorVisible] = useState(false);
   const editorContainer = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [lessonIndex, setLessonIndex] = useState(0);
   const [design, setDesign] = useState(initial.design);
   const [tb, setTb] = useState(initial.testbench);
@@ -281,6 +291,10 @@ export default function Lab() {
 
   useEffect(() => {
     try {
+      const savedTheme = localStorage.getItem("chiplab-theme");
+      if (savedTheme === "light") {
+        setDarkMode(false);
+      }
       const savedLessons = JSON.parse(
         localStorage.getItem("chiplab-lessons") || "[]",
       );
@@ -300,24 +314,35 @@ export default function Lab() {
 
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
     setHydrated(true);
     return () => {
       window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
       workerRef.current?.terminate();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [syncFromHash]);
 
   useEffect(() => {
+    return () => {
+      if (heroImageUrl) {
+        URL.revokeObjectURL(heroImageUrl);
+      }
+    };
+  }, [heroImageUrl]);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dataset.theme = "fet";
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    document.documentElement.classList.toggle("dark", darkMode);
     if (hydrated) {
       try {
-        localStorage.setItem("chiplab-theme", dark ? "dark" : "light");
+        localStorage.setItem("chiplab-theme", darkMode ? "dark" : "light");
         localStorage.setItem("chiplab-lessons", JSON.stringify(done));
       } catch {}
     }
-  }, [lang, hydrated, dark, done]);
+  }, [lang, hydrated, darkMode, done]);
 
   useEffect(() => {
     if (hydrated) {
@@ -476,8 +501,152 @@ export default function Lab() {
     }
   }
 
+  const focusSearch = useCallback(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setMobileMenuOpen(true);
+      setTimeout(() => {
+        document.getElementById("tp-sidebar-search-mobile")?.focus();
+      }, 40);
+    } else {
+      searchInputRef.current?.focus();
+    }
+  }, []);
+
+  const triggerFileUpload = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileInput = useCallback(
+    async (file: File) => {
+      const check = validateVlsiInputFile({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      });
+      if (!check.ok) {
+        setDropState("error");
+        setDropMessage(
+          check.error
+            ? lang === "vi"
+              ? check.error.vi
+              : check.error.en
+            : lang === "vi"
+              ? "Tệp không hợp lệ."
+              : "Invalid file.",
+        );
+        return;
+      }
+      setDropState("loading");
+      setDropMessage(
+        lang === "vi"
+          ? `Đang đọc ${file.name}…`
+          : `Reading ${file.name}…`,
+      );
+      try {
+        if (check.kind === "image") {
+          const nextUrl = URL.createObjectURL(file);
+          setHeroImageUrl(nextUrl);
+          setHeroImageName(file.name);
+          setDropState("success");
+          setDropMessage(
+            lang === "vi"
+              ? `Đã gắn ảnh ${file.name} vào khung Hero 16:10.`
+              : `Attached ${file.name} to the 16:10 Hero frame.`,
+          );
+          return;
+        }
+        const text = await file.text();
+        if (check.kind === "verilog") {
+          setDesign(text);
+          setEditorTab("design");
+          setVcd("");
+          setNetlist(null);
+          setSvg("");
+          setError("");
+          setLog("");
+          setEditorVisible(true);
+          setMobilePractice(true);
+          window.location.hash = "#/lab";
+          setDropState("success");
+          setDropMessage(
+            lang === "vi"
+              ? `Đã nạp ${file.name} vào Verilog Playground.`
+              : `Loaded ${file.name} into Verilog Playground.`,
+          );
+          return;
+        }
+        setDropState("success");
+        setDropMessage(
+          lang === "vi"
+            ? `Đã kiểm tra cấu hình JSON ${file.name} (${text.length} ký tự).`
+            : `Validated JSON file ${file.name} (${text.length} chars).`,
+        );
+      } catch {
+        setDropState("error");
+        setDropMessage(
+          lang === "vi"
+            ? "Không thể đọc tệp từ thiết bị."
+            : "Unable to read local file.",
+        );
+      }
+    },
+    [lang],
+  );
+
+  const handleDemoStateChange = useCallback(
+    (next: DropZoneState) => {
+      setDropState(next);
+      if (next === "idle") {
+        setDropMessage("");
+      } else if (next === "loading") {
+        setDropMessage(
+          lang === "vi"
+            ? "Đang kiểm tra trạng thái nạp dữ liệu…"
+            : "Simulating local file read…",
+        );
+      } else if (next === "empty") {
+        setDropMessage(
+          lang === "vi"
+            ? "Chưa có tệp nào được chọn. Chọn .sv, .v hoặc ảnh thiết bị để bắt đầu."
+            : "No file selected yet. Pick a .sv, .v, or device photo to begin.",
+        );
+      } else if (next === "error") {
+        setDropMessage(
+          lang === "vi"
+            ? "Định dạng không hỗ trợ — chỉ nhận .sv, .v, .json hoặc ảnh PNG/JPG/WEBP."
+            : "Unsupported format — accepts .sv, .v, .json, or PNG/JPG/WEBP.",
+        );
+      } else if (next === "disabled") {
+        setDropMessage(
+          lang === "vi"
+            ? "Khu vực thả tệp đang tạm khóa để kiểm tra trạng thái disabled."
+            : "Drop zone temporarily locked to preview disabled state.",
+        );
+      }
+    },
+    [lang],
+  );
+
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        focusSearch();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        triggerFileUpload();
+        return;
+      }
+      if (event.key === "Escape") {
+        if (mobileMenuOpen) {
+          setMobileMenuOpen(false);
+        } else if (searchQuery) {
+          setSearchQuery("");
+        }
+        return;
+      }
       if (
         (event.ctrlKey || event.metaKey) &&
         event.key === "Enter" &&
@@ -505,30 +674,100 @@ export default function Lab() {
     NAV_ITEMS.find((n) => n.id === view)?.label[lang] ||
     t("Nguồn & giấy phép", "Credits & licenses");
 
+  const sidebarCounts = {
+    learn: curriculum.lessons.length,
+    lab: 1,
+    exercises: exercises.length,
+    examples: examples.length,
+    physical: 3,
+    resources: 8,
+  };
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const lessonHits = curriculum.lessons
+    .map((item, index) => ({
+      index,
+      id: item.id,
+      title: item.title,
+    }))
+    .filter((item) => {
+      if (!trimmedQuery) return false;
+      return (
+        item.title.vi.toLowerCase().includes(trimmedQuery) ||
+        item.title.en.toLowerCase().includes(trimmedQuery) ||
+        item.id.toLowerCase().includes(trimmedQuery)
+      );
+    });
+
   return (
-    <div className="app-shell">
-      <AppHeader
-        view={view}
-        lang={lang}
-        onToggleLang={() => setLang(lang === "vi" ? "en" : "vi")}
-        completedCount={progress.length}
-        totalExercises={exercises.length}
-        breadcrumbLabel={breadcrumbLabel}
+    <ThinkPadWorkspace
+      lang={lang}
+      onToggleLang={() => setLang(lang === "vi" ? "en" : "vi")}
+      darkMode={darkMode}
+      onToggleDark={() => setDarkMode((prev) => !prev)}
+      view={view}
+      breadcrumbLabel={breadcrumbLabel}
+      completedCount={progress.length}
+      totalExercises={exercises.length}
+      counts={sidebarCounts}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchInputRef={searchInputRef}
+      lessonHits={lessonHits}
+      onOpenLesson={openLesson}
+      onResetFilters={() => {
+        setSearchQuery("");
+        setDropState("idle");
+        setDropMessage("");
+      }}
+      onTriggerUpload={triggerFileUpload}
+      mobileMenuOpen={mobileMenuOpen}
+      onOpenMobileMenu={() => setMobileMenuOpen(true)}
+      onCloseMobileMenu={() => setMobileMenuOpen(false)}
+      onFocusSearch={focusSearch}
+      footer={<AppFooter lang={lang} />}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".sv,.v,.vh,.json,.png,.jpg,.jpeg,.webp"
+        className="sr-only"
+        aria-label={t("Chọn tệp Verilog hoặc ảnh thiết bị", "Choose Verilog or photo file")}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            void handleFileInput(file);
+          }
+          e.currentTarget.value = "";
+        }}
       />
 
-      <div className="workspace">
-        <main id="main">
-          {view === "learn" && (
-            <LearnHero
-              lang={lang}
-              modules={curriculum.modules}
-              lessons={curriculum.lessons}
-              currentModule={lesson.module}
-              done={done}
-              exerciseCount={exercises.length}
-              onOpenLesson={openLesson}
-            />
-          )}
+      {view === "learn" && (
+        <LearnHero
+          lang={lang}
+          modules={curriculum.modules}
+          lessons={curriculum.lessons}
+          currentModule={lesson.module}
+          done={done}
+          exerciseCount={exercises.length}
+          onOpenLesson={openLesson}
+          searchQuery={searchQuery}
+          onResetFilters={() => setSearchQuery("")}
+          heroImageUrl={heroImageUrl}
+          heroImageName={heroImageName}
+          onTriggerUpload={triggerFileUpload}
+          onClearPhoto={() => {
+            setHeroImageUrl(null);
+            setHeroImageName(null);
+            setDropState("idle");
+            setDropMessage("");
+          }}
+          dropState={dropState}
+          dropMessage={dropMessage}
+          onChangeDemoState={handleDemoStateChange}
+          onSelectFile={(file) => void handleFileInput(file)}
+        />
+      )}
 
           {route.view === "physical" && (
             <PhysicalWorkspace labId={route.labId} lang={lang} />
@@ -540,13 +779,15 @@ export default function Lab() {
                 <span className="section-index">
                   {view === "learn" ? "§3" : "§1"}
                 </span>
-                <h2>
-                  {view === "exercises"
-                    ? t("Thử sức với RTL", "Put your RTL to the test")
-                    : view === "lab"
-                      ? "Playground"
-                      : t("Học và thực hành", "Learn by doing")}
-                </h2>
+                {view === "learn" ? (
+                  <h2>{t("Học và thực hành", "Learn by doing")}</h2>
+                ) : (
+                  <h1>
+                    {view === "exercises"
+                      ? t("Thử sức với RTL", "Put your RTL to the test")
+                      : "Playground"}
+                  </h1>
+                )}
                 <span className="section-description">
                   Icarus Verilog · Yosys WASM
                 </span>
@@ -1012,7 +1253,7 @@ export default function Lab() {
                             ? "Verilog design editor"
                             : "Verilog testbench editor"
                         }
-                        dark={dark}
+                        dark={darkMode}
                         errorLine={
                           Number(error.match(/(?:\.sv|\.v):(\d+)/)?.[1]) ||
                           undefined
@@ -1193,6 +1434,7 @@ export default function Lab() {
                     className="result-body"
                     id="result-tabpanel"
                     role="tabpanel"
+                    tabIndex={0}
                     aria-labelledby={`result-tab-${resultTab}`}
                   >
                     {resultTab === "wave" &&
@@ -1362,14 +1604,14 @@ export default function Lab() {
                         </div>
                       ))}
                     {resultTab === "netlist" && (
-                      <pre>
+                      <pre tabIndex={0}>
                         {netlist
                           ? JSON.stringify(netlist, null, 2)
                           : t("Chưa có netlist.", "No netlist yet.")}
                       </pre>
                     )}
                     {resultTab === "log" && (
-                      <pre>
+                      <pre tabIndex={0}>
                         {log ||
                           t(
                             "Log công cụ sẽ xuất hiện ở đây.",
@@ -1406,11 +1648,7 @@ export default function Lab() {
 
           {view === "resources" && <ResourcesView lang={lang} />}
 
-          {view === "credits" && <CreditsView lang={lang} />}
-
-          <AppFooter lang={lang} />
-        </main>
-      </div>
-    </div>
+      {view === "credits" && <CreditsView lang={lang} />}
+    </ThinkPadWorkspace>
   );
 }

@@ -8,7 +8,9 @@ import {
 } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { verilog } from "@codemirror/legacy-modes/mode/verilog";
+
 const extensions = [StreamLanguage.define(verilog)];
+
 export default function Editor({
   value,
   onChange,
@@ -22,6 +24,32 @@ export default function Editor({
   dark: boolean;
   errorLine?: number;
 }) {
+  const themeColors = dark
+    ? {
+        bg: "#161616",
+        gutterBg: "#222222",
+        gutterText: "#AAA7A0",
+        border: "#E6E2DA",
+        text: "#E6E2DA",
+        caret: "#E2231A",
+        selection: "#3A2220",
+        keyword: "#FF6B62",
+        comment: "#AAA7A0",
+        variable: "#E6E2DA",
+      }
+    : {
+        bg: "#F7F5F0",
+        gutterBg: "#EAE6DD",
+        gutterText: "#4E4C47",
+        border: "#161616",
+        text: "#161616",
+        caret: "#E2231A",
+        selection: "#FADAD8",
+        keyword: "#B81912",
+        comment: "#4E4C47",
+        variable: "#161616",
+      };
+
   return (
     <CodeMirror
       aria-label={label}
@@ -30,39 +58,39 @@ export default function Editor({
       theme={EditorView.theme(
         {
           "&": {
-            backgroundColor: "#123A55",
-            color: "#FFFFFF",
-            fontFamily: '"Courier New", Cousine, monospace',
+            backgroundColor: themeColors.bg,
+            color: themeColors.text,
+            fontFamily: 'var(--font-jetbrains-mono), "Courier New", monospace',
             fontSize: "14px",
           },
-          ".cm-content": { caretColor: "#B1D458" },
+          ".cm-content": { caretColor: themeColors.caret },
           ".cm-scroller": {
-            fontFamily: '"Courier New", Cousine, monospace',
-            lineHeight: "1.65",
+            fontFamily: 'var(--font-jetbrains-mono), "Courier New", monospace',
+            lineHeight: "1.55",
             overflow: "auto",
           },
           ".cm-gutters": {
-            backgroundColor: "#123A55",
-            color: "#F4F7F9",
-            borderRight: "1px solid #1B5073",
+            backgroundColor: themeColors.gutterBg,
+            color: themeColors.gutterText,
+            borderRight: `2px solid ${themeColors.border}`,
           },
-          ".cm-cursor": { borderLeftColor: "#B1D458" },
-          "&.cm-focused": { outline: "2px solid #B1D458" },
+          ".cm-cursor": { borderLeftColor: themeColors.caret },
+          "&.cm-focused": { outline: "3px solid #E2231A" },
           ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-            backgroundColor: "#1B5073",
+            backgroundColor: themeColors.selection,
           },
         },
-        { dark: true },
+        { dark },
       )}
       extensions={[
         ...extensions,
         syntaxHighlighting(
           HighlightStyle.define([
-            { tag: [tags.keyword, tags.number, tags.bool], color: "#B1D458" },
-            { tag: [tags.comment, tags.string], color: "#F4F7F9" },
+            { tag: [tags.keyword, tags.number, tags.bool], color: themeColors.keyword },
+            { tag: [tags.comment, tags.string], color: themeColors.comment },
             {
               tag: [tags.variableName, tags.operator, tags.punctuation],
-              color: "#FFFFFF",
+              color: themeColors.variable,
             },
           ]),
         ),
@@ -77,6 +105,9 @@ export default function Editor({
         ),
         EditorView.contentAttributes.of({ "aria-label": label }),
       ]}
+      onCreateEditor={(view) => {
+        view.scrollDOM.tabIndex = 0;
+      }}
       onChange={onChange}
       basicSetup={{
         lineNumbers: true,

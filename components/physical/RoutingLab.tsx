@@ -716,13 +716,11 @@ export default function RoutingLab({ lang }: { lang: Lang }) {
   // Persist "routing" completion into shared progress store
   useEffect(() => {
     if (!hydrated || !grade.passed) return;
-    setCompletedChallenges((prev) => {
-      if (prev.includes("routing")) return prev;
-      const next = [...prev, "routing"];
-      savePhysicalProgress(next);
-      return next;
-    });
-  }, [hydrated, grade.passed]);
+    if (completedChallenges.includes("routing")) return;
+    const next = [...completedChallenges, "routing"];
+    setCompletedChallenges(next);
+    savePhysicalProgress(next);
+  }, [hydrated, grade.passed, completedChallenges]);
 
   const activePresetMeta = ROUTING_PRESETS.find((p) => p.id === problem.id);
 
