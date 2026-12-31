@@ -121,6 +121,7 @@ export default function Lab() {
   const [done, setDone] = useState<number[]>([]);
   const [mobilePractice, setMobilePractice] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [heroImageUrl, setHeroImageUrl] = useState<string | null>(null);
   const [heroImageName, setHeroImageName] = useState<string | null>(null);
@@ -310,6 +311,10 @@ export default function Lab() {
       if (saved !== null) setDesign(saved);
       const savedTb = localStorage.getItem("chiplab-tb");
       if (savedTb !== null) setTb(savedTb);
+      const savedSidebar = localStorage.getItem("thinksilicone-sidebar-collapsed");
+      if (savedSidebar === "1" || savedSidebar === "true") {
+        setSidebarCollapsed(true);
+      }
     } catch {}
 
     syncFromHash();
@@ -340,9 +345,13 @@ export default function Lab() {
       try {
         localStorage.setItem("chiplab-theme", darkMode ? "dark" : "light");
         localStorage.setItem("chiplab-lessons", JSON.stringify(done));
+        localStorage.setItem(
+          "thinksilicone-sidebar-collapsed",
+          sidebarCollapsed ? "1" : "0",
+        );
       } catch {}
     }
-  }, [lang, hydrated, darkMode, done]);
+  }, [lang, hydrated, darkMode, done, sidebarCollapsed]);
 
   useEffect(() => {
     if (hydrated) {
@@ -502,15 +511,20 @@ export default function Lab() {
   }
 
   const focusSearch = useCallback(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
       setMobileMenuOpen(true);
       setTimeout(() => {
         document.getElementById("tp-sidebar-search-mobile")?.focus();
       }, 40);
+    } else if (sidebarCollapsed) {
+      setSidebarCollapsed(false);
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 40);
     } else {
       searchInputRef.current?.focus();
     }
-  }, []);
+  }, [sidebarCollapsed]);
 
   const triggerFileUpload = useCallback(() => {
     fileInputRef.current?.click();
@@ -634,6 +648,11 @@ export default function Lab() {
         focusSearch();
         return;
       }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        setSidebarCollapsed((prev) => !prev);
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
         event.preventDefault();
         triggerFileUpload();
@@ -721,6 +740,9 @@ export default function Lab() {
         setDropMessage("");
       }}
       onTriggerUpload={triggerFileUpload}
+      sidebarCollapsed={sidebarCollapsed}
+      onToggleSidebar={() => setSidebarCollapsed((prev) => !prev)}
+      onExpandAndFocusSearch={focusSearch}
       mobileMenuOpen={mobileMenuOpen}
       onOpenMobileMenu={() => setMobileMenuOpen(true)}
       onCloseMobileMenu={() => setMobileMenuOpen(false)}

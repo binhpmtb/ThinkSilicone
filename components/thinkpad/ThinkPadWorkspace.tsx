@@ -23,6 +23,9 @@ export interface ThinkPadWorkspaceProps {
   onOpenLesson: (index: number) => void;
   onResetFilters: () => void;
   onTriggerUpload: () => void;
+  sidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
+  onExpandAndFocusSearch: () => void;
   mobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
   onCloseMobileMenu: () => void;
@@ -48,6 +51,9 @@ export default function ThinkPadWorkspace({
   onOpenLesson,
   onResetFilters,
   onTriggerUpload,
+  sidebarCollapsed,
+  onToggleSidebar,
+  onExpandAndFocusSearch,
   mobileMenuOpen,
   onOpenMobileMenu,
   onCloseMobileMenu,
@@ -72,7 +78,7 @@ export default function ThinkPadWorkspace({
         {t("Bỏ qua tới nội dung chính", "Skip to main content")}
       </a>
 
-      <div className="flex min-h-screen w-full max-w-[1920px] mx-auto">
+      <div className="flex min-h-screen w-full overflow-x-clip">
         <SidebarNav
           lang={lang}
           view={view}
@@ -83,6 +89,9 @@ export default function ThinkPadWorkspace({
           lessonHits={lessonHits}
           onOpenLesson={onOpenLesson}
           onResetFilters={onResetFilters}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={onToggleSidebar}
+          onExpandAndFocusSearch={onExpandAndFocusSearch}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={onCloseMobileMenu}
         />
@@ -134,17 +143,17 @@ export default function ThinkPadWorkspace({
                     type="button"
                     onClick={() => setSettingsOpen(false)}
                     aria-label={t("Đóng cài đặt", "Close settings")}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] border-2 border-[var(--tp-border)] bg-[var(--tp-bg)] text-[var(--tp-text)] cursor-pointer"
+                    className="inline-flex h-9 w-9 min-h-0 p-0 items-center justify-center rounded-[4px] border-2 border-[var(--tp-border)] bg-[var(--tp-bg)] text-[var(--tp-text)] cursor-pointer"
                   >
-                    <X size={16} aria-hidden="true" />
+                    <X size={16} aria-hidden="true" className="shrink-0" />
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          <main id="main" className="flex-1 min-w-0 px-4 py-5 sm:px-6 lg:px-8">
-            {children}
+          <main id="main" className="flex-1 min-w-0 px-3 py-4 sm:px-5 sm:py-5 lg:px-6">
+            <div className="mx-auto w-full max-w-[1200px] min-w-0">{children}</div>
           </main>
 
           {footer}

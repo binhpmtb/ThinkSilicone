@@ -58,13 +58,13 @@ export default function HeroSection({
       {/* Ultra-bold Uppercase Headline with VLSI on tilted -2deg red block */}
       <h1
         id="tp-hero-heading"
-        className="max-w-2xl text-[clamp(2rem,3.9vw,3.35rem)] font-black uppercase leading-[1.04] tracking-[-0.03em] text-[var(--tp-text)] [text-wrap:balance]"
+        className="w-full max-w-full text-[clamp(36px,5vw,68px)] font-black uppercase leading-[1.28] tracking-[-0.02em] text-[var(--tp-text)] break-normal [overflow-wrap:normal]"
       >
         {t("HỌC THIẾT KẾ", "LEARN")}{" "}
-        <span className="mx-1 inline-block -rotate-2 rounded-[6px] border-2 border-[var(--tp-border)] bg-[#E2231A] px-3 py-0.5 text-white shadow-[5px_5px_0_var(--tp-shadow)]">
+        <span className="mx-1 my-1 inline-block -rotate-2 rounded-[6px] border-2 border-[var(--tp-border)] bg-[#E2231A] px-3 py-0.5 leading-[1.08] text-white shadow-[5px_5px_0_var(--tp-shadow)] align-baseline whitespace-nowrap">
           VLSI
         </span>{" "}
-        <span>{t("BẰNG MẠCH THẬT.", "BY RUNNING CIRCUITS.")}</span>
+        <span className="inline">{t("BẰNG MẠCH THẬT.", "BY RUNNING CIRCUITS.")}</span>
       </h1>
 
       {/* Learning Summary + Tabular Metadata */}
@@ -127,8 +127,8 @@ export default function HeroSection({
       </div>
 
       {/* 16:10 Hero Media Frame: Live D-Flip-Flop Chronogram or User Hardware Photo */}
-      <figure className="neo-card overflow-hidden p-3 sm:p-4">
-        <div className="relative flex min-h-[250px] sm:aspect-[16/10] w-full flex-col justify-between overflow-hidden rounded-[4px] border-2 border-[var(--tp-border)] bg-[#161616] text-[#E6E2DA]">
+      <figure className="neo-card overflow-hidden p-3 sm:p-4 min-w-0">
+        <div className="relative flex min-h-[220px] sm:aspect-[16/10] w-full min-w-0 flex-col justify-between overflow-hidden rounded-[4px] border-2 border-[var(--tp-border)] bg-[#161616] text-[#E6E2DA]">
           {heroImageUrl ? (
             <>
               <img
@@ -186,7 +186,7 @@ export default function HeroSection({
                 </button>
               </div>
 
-              <div className="my-auto py-1">
+              <div className="my-auto w-full min-w-0 py-1 overflow-hidden">
                 <TimingDiagram embeddedInHero />
               </div>
 

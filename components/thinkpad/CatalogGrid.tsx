@@ -66,7 +66,7 @@ export default function CatalogGrid({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onChangeKindFilter(tab.id)}
-                className={`min-h-[36px] rounded-[4px] border-2 px-2.5 py-1 font-mono-label text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer whitespace-nowrap ${
+                className={`min-h-0 h-8 rounded-[4px] border-2 px-2.5 py-1 font-mono-label text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer whitespace-nowrap ${
                   active
                     ? "border-[var(--tp-border)] bg-[#E2231A] text-white shadow-[2px_2px_0_var(--tp-shadow)]"
                     : "border-[var(--tp-border)] bg-[var(--tp-surface)] text-[var(--tp-text-muted)] hover:bg-[var(--tp-surface-hover)] hover:text-[var(--tp-text)]"
@@ -126,17 +126,17 @@ export default function CatalogGrid({
                 }`}
               >
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-label text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--tp-text-muted)]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                    <span className="font-mono-label text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--tp-text-muted)] whitespace-nowrap">
                       {item.tag[lang]}
                     </span>
                     {isSelected && (
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--tp-border)] bg-[var(--tp-bg)] px-2 py-0.5 font-mono-label text-[11px] font-bold uppercase text-[var(--tp-text)]"
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[var(--tp-border)] bg-[var(--tp-bg)] px-2 py-0.5 font-mono-label text-[11px] font-bold uppercase text-[var(--tp-text)]"
                         aria-label={t("Đang chọn", "Selected")}
                       >
                         <span
-                          className="inline-block h-2 w-2 rounded-full bg-[#E2231A]"
+                          className="inline-block h-2 w-2 rounded-full bg-[#E2231A] shrink-0"
                           aria-hidden="true"
                         />
                         {t("ĐANG CHỌN", "SELECTED")}

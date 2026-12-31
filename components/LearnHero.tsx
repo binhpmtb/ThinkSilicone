@@ -86,9 +86,9 @@ export default function LearnHero({
 
   return (
     <>
-      <div className="hero grid grid-cols-1 gap-8 pb-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:items-start">
+      <div className="hero grid grid-cols-1 gap-6 pb-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.95fr)] xl:items-start">
         {/* Main Column */}
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
           <HeroSection
             lang={lang}
             firstLessonId={lessons[0]?.id || "binary"}
